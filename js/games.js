@@ -6,6 +6,7 @@
   const sameSound = (a, b) => a === b || (SAME[a] || '').includes(b);
   const chrome = (home, counters, dock, pip) => {
     $('#homeBtn').hidden = !home; $('#counters').hidden = !counters; LP.showDock(dock); LP.showPip(pip);
+    $('#kidsPill').hidden = true;   // the start screen shows it
     LP.updateCounters(); LP.clearTileMarks();
   };
   const clearPlay = () => { $('#onPlinth').innerHTML = ''; $('#playTop').innerHTML = ''; $('#choices').innerHTML = ''; $('#choices').hidden = true; LP.hideRibbon(); $('#ribbon').classList.remove('name'); };
@@ -49,6 +50,7 @@
     root: $('#sc-title'),
     enter() {
       chrome(false, false, false, false);
+      $('#kidsPill').hidden = false;   // children: who's playing, and adding a child
       const tw = $('#titleWord'); tw.innerHTML = '';
       'Letter Pop'.split('').forEach((ch, i) => {
         const s = LP.el('span', ch === ' ' ? 'tw-gap' : 'tw-l'); s.textContent = ch;

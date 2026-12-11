@@ -570,6 +570,15 @@ body:not(.dock-2) .dock { max-width: none; flex-wrap: nowrap; }
 .kid-now { font: 600 14px var(--font-ui); color: var(--green-d); }
 .text-btn.small { font-size: 15px; padding: 6px 10px; }
 .kids-add { display: flex; gap: 8px; }
+/* the start screen's Children button, and adding a child from Who's playing? */
+.kids-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px 6px 10px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--glass); color: var(--ink); font: 700 16px/1 var(--font-ui); box-shadow: 0 4px 0 rgba(42, 35, 66, .12);
+}
+.kids-pill svg { width: 24px; height: 24px; }
+.who-add { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; }
+.who-add .kids-add { width: min(100%, 420px); }
+.who-add .text-btn { text-align: center; }
 .kids-add input { flex: 1 1 auto; min-width: 0; font: 600 18px var(--font-ui); padding: 8px 10px; border: 2px solid #ddd6ee; border-radius: 12px; -webkit-user-select: text; user-select: text; }
 .kids-add input:focus { outline: 3px solid var(--green); border-color: transparent; }
 @media (max-width: 560px) {

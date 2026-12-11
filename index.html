@@ -25,6 +25,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>
     </button>
     <button class="round-btn who" id="whoBtn" type="button" aria-label="Change player" hidden></button>
+    <button class="kids-pill" id="kidsPill" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8.5 0a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2zM2 19.5C2 16 4.7 13.2 8 13.2s6 2.8 6 6.3zm13.2 0c-.1-1.9-.8-3.6-2-4.9.8-.6 1.9-1 3.3-1 3 0 5.5 2.6 5.5 5.9z" fill="currentColor"/></svg><span>Children</span></button>
     <div class="counters" id="counters" hidden>
       <div class="counter" title="Stars"><img src="img/ui_star.png" alt=""><span id="starCount">0</span></div>
       <div class="counter" title="Stickers"><img src="img/ui_sticker.png" alt=""><span id="stickerCount">0</span></div>
@@ -44,7 +45,7 @@
         <svg class="load-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="lr-bg"/><circle cx="50" cy="50" r="46" class="lr-fg" id="loadRing"/></svg>
         <svg class="play-tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
       </button>
-      <p class="title-note">Turn the sound on. Grown-ups: press and hold the person button (top right) to add children and change settings.</p>
+      <p class="title-note">Turn the sound on. Tap Children (top left) to add a child. Grown-ups: press and hold the person button (top right) for settings.</p>
     </section>
 
     <!-- HUB -->
@@ -116,6 +117,11 @@
   <div class="panel who-panel" role="dialog" aria-modal="true" aria-labelledby="whoTitle" tabindex="-1">
     <h2 id="whoTitle">Who's playing?</h2>
     <div class="who-grid" id="whoGrid"></div>
+    <div class="who-add">
+      <button class="text-btn" id="whoAddBtn" type="button">+ Add a child</button>
+      <div class="kids-add" id="whoAddForm" hidden><input type="text" id="whoAddName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="The child's name" aria-label="New child's name"><button class="text-btn" id="whoAddGo" type="button">Add</button></div>
+      <p class="hint" id="whoAddHint" hidden></p>
+    </div>
   </div>
 </div>
 

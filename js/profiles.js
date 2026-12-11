@@ -39,9 +39,7 @@
   // or a toddler's burst never puts anyone on a sibling's progress
   const SETTLE_MS = 700, CALM_MS = 350;
   let onPick = null, canCancel = false, openedAt = 0, lastKeyAt = 0;
-  LP.chooseChild = function (then, opts) {
-    onPick = then || null; canCancel = !!(opts && opts.cancel);
-    openedAt = performance.now(); lastKeyAt = 0;
+  function renderWho() {
     const g = $('#whoGrid'); g.innerHTML = '';
     LP.profiles().forEach((p, i) => {
       const b = LP.el('button', 'who-btn' + (p.current ? ' current' : '')); b.type = 'button';
@@ -51,6 +49,13 @@
       b.addEventListener('click', () => pick(p.id));
       g.appendChild(b);
     });
+    $('#whoAddBtn').hidden = LP.profiles().length >= MAX;
+  }
+  LP.chooseChild = function (then, opts) {
+    onPick = then || null; canCancel = !!(opts && opts.cancel);
+    openedAt = performance.now(); lastKeyAt = 0;
+    renderWho();
+    $('#whoAddForm').hidden = true; $('#whoAddHint').hidden = true;
     // the rest of the game is out of reach (no Tab to the grown-up button underneath), and focus goes to the
     // panel, not a child's button, so the Space or Enter that started the game cannot choose the last player
     $('#whoOv').hidden = false; LP.paused = true; $('#app').inert = true;
@@ -114,15 +119,27 @@
       LP.greetChild();
     } else if (LP.fillGrownPanel) LP.fillGrownPanel();
   }
-  function addKid() {
-    const hint = $('#kidHint'), n = LP.cleanName($('#kidName').value);
+  // a child added from a name box (the grown-up panel's or the picker's): their name, or null with the reason shown
+  function addFrom(input, hint) {
+    const n = LP.cleanName(input.value);
     hint.hidden = false;
-    if (!n) { hint.textContent = "Type the child's name first (letters only)."; return; }
-    if (LP.profiles().length >= MAX) { hint.textContent = `Letter Pop keeps up to ${MAX} children.`; return; }
+    if (!n) { hint.textContent = "Type the child's name first (letters only)."; return null; }
+    if (LP.profiles().length >= MAX) { hint.textContent = `Letter Pop keeps up to ${MAX} children.`; return null; }
     LP.addProfile(n);
-    $('#kidName').value = '';
-    hint.textContent = `${n} is added. When there is more than one child, Letter Pop asks who's playing after Play.`;
+    input.value = '';
+    return n;
+  }
+  function addKid() {
+    const n = addFrom($('#kidName'), $('#kidHint')); if (!n) return;
+    $('#kidHint').textContent = `${n} is added. When there is more than one child, Letter Pop asks who's playing after Play.`;
     LP.renderKids(); LP.showWhoBtnIfHub();
+  }
+  // "+ Add a child" in Who's playing?: the new child's card appears with the others, ready to be picked
+  function addFromPicker() {
+    const n = addFrom($('#whoAddName'), $('#whoAddHint')); if (!n) return;
+    $('#whoAddHint').textContent = `${n} is added. Tap a name to choose who's playing.`;
+    $('#whoAddForm').hidden = true;
+    renderWho(); LP.showWhoBtnIfHub();
   }
 
   LP.initProfiles = function () {
@@ -134,9 +151,23 @@
     });
     // tapping the dimmed edge closes "Who's playing?" when it was opened from the island
     $('#whoOv').addEventListener('click', e => { if (e.target === e.currentTarget && canCancel) closeWho(); });
+    $('#whoAddBtn').addEventListener('click', () => {
+      $('#whoAddForm').hidden = false; $('#whoAddHint').hidden = true; $('#whoAddName').focus();
+    });
+    $('#whoAddGo').addEventListener('click', addFromPicker);
+    // the Children button on the start screen: who's playing, and where to add a child, with nothing to hold
+    $('#kidsPill').addEventListener('click', e => {
+      e.currentTarget.blur(); LP.SFX.tap();
+      LP.chooseChild(null, { cancel: true });
+    });
     // while it is open, a child's letter on the keyboard picks them; the game underneath gets no keys (LP.paused)
     addEventListener('keydown', e => {
       if ($('#whoOv').hidden) return;
+      // a name being typed into the Add box is just typing (Enter adds it, Escape still closes)
+      if (e.target === $('#whoAddName') && e.code !== 'Escape') {
+        if (e.key === 'Enter') { e.preventDefault(); addFromPicker(); }
+        return;
+      }
       // browser shortcuts (Ctrl+R, Ctrl+F) are left alone, and so is the key that opened the picker:
       // the game already used it (it starts the game on the title) and marked it handled
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
