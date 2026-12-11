@@ -1,6 +1,6 @@
 /* Letter Pop service worker: every file of this version is kept on the device, so the game opens and plays
    offline. A new version installs in the background and is used from the next time the game is opened. */
-const VERSION = "e1d9a20d4d53";
+const VERSION = "5613c89ec60b";
 const CACHE = 'letterpop-' + VERSION;
 const FONTS = 'letterpop-fonts';
 const FILES = [
