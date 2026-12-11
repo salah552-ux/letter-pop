@@ -1,6 +1,6 @@
 /* Letter Pop service worker: every file of this version is kept on the device, so the game opens and plays
    offline. A new version installs in the background and is used from the next time the game is opened. */
-const VERSION = "43c3e9201ba6";
+const VERSION = "e1d9a20d4d53";
 const CACHE = 'letterpop-' + VERSION;
 const FONTS = 'letterpop-fonts';
 const FILES = [
@@ -149,13 +149,33 @@ const FILES = [
  "style.css",
  "voice.json"
 ];
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=block";
 
 self.addEventListener('install', event => {
-  // no-cache: the server is asked whether each file changed, so an unchanged file is not downloaded twice
-  event.waitUntil(caches.open(CACHE)
-    .then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))
-    .then(() => self.skipWaiting()));
+  // no-cache: the server is asked whether each file changed, so an unchanged file is not downloaded twice.
+  // The fonts are kept as well, but the game still installs when the font service cannot be reached
+  event.waitUntil(Promise.all([
+    caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))),
+    keepFonts().catch(() => {}),
+  ]).then(() => self.skipWaiting()));
 });
+
+// The first visit draws its fonts before this worker runs, so they never pass through it: they are kept here
+// instead, the stylesheet and its basic Latin font files. Other alphabets are kept when the game first uses them
+function keepFonts() {
+  return caches.open(FONTS).then(cache => fetch(FONT_CSS).then(res => {
+    if (!res.ok) return;
+    return res.clone().text().then(css => {
+      const latin = [], all = [];
+      for (const m of css.matchAll(/(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{[^}]*?url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+        all.push(m[2]);
+        if (m[1] === 'latin') latin.push(m[2]);
+      }
+      const urls = [...new Set(latin.length ? latin : all)];
+      return Promise.all([cache.put(FONT_CSS, res), ...urls.map(u => fetch(u).then(r => r.ok ? cache.put(u, r) : null))]);
+    });
+  }));
+}
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys()
@@ -172,8 +192,9 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.match(req, { ignoreSearch: true, cacheName: CACHE }).then(hit => hit ||
       fetch(req).catch(() => req.mode === 'navigate' ? caches.match('./', { cacheName: CACHE }) : Response.error())));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    // the letter fonts are kept after the first visit with internet, and refreshed in the background
-    event.respondWith(caches.open(FONTS).then(cache => cache.match(req).then(hit => {
+    // the letter fonts come from the device and are refreshed in the background. Vary is ignored: every copy
+    // was made by this same browser, and the page's own requests carry other headers than the worker's
+    event.respondWith(caches.open(FONTS).then(cache => cache.match(req, { ignoreVary: true }).then(hit => {
       const fresh = fetch(req).then(res => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; });
       if (!hit) return fresh;
       fresh.catch(() => {});
