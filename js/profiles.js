@@ -21,8 +21,8 @@
     // a "Your garden is full!" overlay belongs to the child who earned it (keepFinale saved it for them)
     $('#finaleOv').hidden = true;
     LP.updateWorld(false, true); LP.refreshDock(); LP.updateCounters();
-    if (LP.pip) LP.pip.setHat(LP.S.hat);
-    const titlePip = LP.scenes.title && LP.scenes.title.pip; if (titlePip) titlePip.setHat(LP.S.hat);
+    if (LP.pip) LP.pip.dress(LP.S);
+    const titlePip = LP.scenes.title && LP.scenes.title.pip; if (titlePip) titlePip.dress(LP.S);
     updateWhoBtn();
   };
   // if a child is switched away while their finale is showing, it waits for their next turn instead of being lost

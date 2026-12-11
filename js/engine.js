@@ -28,7 +28,7 @@
      The first child keeps the original slot ('letterpop3'), so progress made before profiles existed is kept
      as it is. LP.S stays the same object when the child changes (other modules hold on to it). */
   const KEY = 'letterpop3', INDEX = KEY + ':profiles', DEVICE = ['sound', 'music'];
-  const defaults = { found: [], stickers: [], stars: 0, eggs: 0, hats: [], hat: null, pet: null, music: true, sound: true, names: false, caps: true, boxes: {}, plays: 0, name: '', praiseN: 0 };
+  const defaults = { found: [], stickers: [], stars: 0, eggs: 0, hats: [], hat: null, clothes: [], outfit: {}, pet: null, music: true, sound: true, names: false, caps: true, boxes: {}, plays: 0, name: '', praiseN: 0 };
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const slotOf = id => (id === 'main' ? KEY : KEY + ':p:' + id);

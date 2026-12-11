@@ -170,7 +170,7 @@
     LP.S.stars++;
     const newSticker = !LP.S.stickers.includes(word);
     if (newSticker) LP.S.stickers.push(word);
-    if (newSticker && LP.S.stickers.length % 3 === 0 && LP.S.hats.length + LP.S.eggs < D.hats.length) LP.S.eggs++;
+    if (newSticker) LP.S.eggs = Math.max(LP.S.eggs, LP.eggsDue());
     LP.save();
     LP.flyTo(fromEl, $('#starCount'), '<img src="img/ui_star.png" alt="">', 'star', () => { if (!sc.alive()) return; LP.updateCounters(); LP.SFX.sparkle(); LP.restart($('#starCount').parentElement, 'bump'); });
     return newSticker;
@@ -257,8 +257,8 @@
       $('#resetYes').hidden = false;
     });
     $('#resetYes').addEventListener('click', () => {
-      Object.assign(LP.S, { found: [], stickers: [], stars: 0, eggs: 0, hats: [], hat: null, boxes: {}, acted: [], stats: {}, mix: {}, wordsBuilt: [], days: {}, finalePending: false }); LP.save();
-      LP.pip.setHat(null); LP.updateWorld(); LP.refreshDock(); LP.updateCounters();
+      Object.assign(LP.S, { found: [], stickers: [], stars: 0, eggs: 0, hats: [], hat: null, clothes: [], outfit: {}, boxes: {}, acted: [], stats: {}, mix: {}, wordsBuilt: [], days: {}, finalePending: false }); LP.save();
+      LP.pip.dress(LP.S); LP.updateWorld(); LP.refreshDock(); LP.updateCounters();
       ov.hidden = true; LP.paused = false; LP.go('hub');
     });
     $('#grownClose').addEventListener('click', () => { ov.hidden = true; LP.paused = false; });

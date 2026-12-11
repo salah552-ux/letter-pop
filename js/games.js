@@ -56,6 +56,7 @@
         tw.appendChild(s);
       });
       if (!this.pip) { this.pip = new LP.Pip($('#titlePip')); LP.frameHooks.push((t, dt) => { if (LP.scene === this) this.pip.update(t, dt, 0); }); }
+      this.pip.dress(LP.S);   // whatever the child put on in Dress up since this Pip was made
       this.after(900, () => this.pip.act('wave'));
     },
     onLetter() { if (!$('#playBtn').disabled) LP.startGame(); },
@@ -124,6 +125,8 @@
       if (LP.S.finalePending) this.after(600, () => LP.runFinale(this));
     },
     updateEgg() {
+      // eggs earned by stickers found before clothes came out of eggs too
+      const due = LP.eggsDue(); if (LP.S.eggs < due) { LP.S.eggs = due; LP.save(); }
       const egg = $('#egg'); egg.hidden = !LP.S.eggs; egg.dataset.taps = 0; egg.classList.remove('cracked', 'shake');
       $('#eggCount').textContent = LP.S.eggs > 1 ? LP.S.eggs : '';
       egg.onclick = () => this.tapEgg();
@@ -134,14 +137,15 @@
       const n = +egg.dataset.taps + 1; egg.dataset.taps = n;
       LP.flash(egg, 'shake', 'eggShake'); LP.SFX.crack();
       if (n < 3) return;
-      const next = D.hats.find(h => !LP.S.hats.includes(h));
+      // the next hat or piece of clothing, which Pip puts on straight away
+      const next = LP.giveNext();
       LP.S.eggs = Math.max(0, LP.S.eggs - 1);
-      if (next) { LP.S.hats.push(next); LP.S.hat = next; }
       LP.save();
       const c = ctr(egg); LP.burst(c.x, c.y, { n: 50 }); LP.SFX.fanfare();
       egg.classList.add('cracked');
-      if (next) { LP.pip.setHat(next); LP.pip.act('dance'); LP.pip.express('star', 1800); }
-      LP.say(['p_egg_open', { gap: 300 }, 'p_hat_on']);
+      if (next) { LP.pip.dress(LP.S); LP.pip.act('dance'); LP.pip.express('star', 1800); }
+      // "Wow! A new hat! Thank you!" only suits a hat: new clothes get "Do I look good?" on its own
+      LP.say(next && !LP.HATS[next] ? ['p_hat_on'] : ['p_egg_open', { gap: 300 }, 'p_hat_on']);
       this.after(1500, () => this.updateEgg());
     },
     onLetter(l) { suggest++; LP.go('garden', { letter: l }); },
@@ -553,32 +557,58 @@
     onBack() { LP.go('hub'); },
   });
 
-  /* ================= HATS ================= */
+  /* ================= DRESS UP: hats and clothes for Pip ================= */
+  // the wardrobe's tabs; each shows the pieces for its slots (the extras: neck, back and feet together)
+  const WARD = [
+    { id: 'hats', label: 'Hats', slots: ['hat'] },
+    { id: 'tops', label: 'Tops', slots: ['top'], icon: 'tee_red' },
+    { id: 'bottoms', label: 'Skirts', slots: ['bottom'], icon: 'skirt_pink' },
+    { id: 'extras', label: 'Extras', slots: ['neck', 'back', 'feet'], icon: 'bowtie' },
+  ];
+  const slotOf = k => (LP.HATS[k] ? 'hat' : LP.CLOTHES[k].slot);
+  const wornIn = slot => (slot === 'hat' ? LP.S.hat : LP.S.outfit[slot]) || null;
+  const piecesOf = tab => (tab.id === 'hats' ? D.hats : Object.keys(LP.CLOTHES).filter(k => tab.slots.includes(LP.CLOTHES[k].slot)));
+  const hatImg = k => `<img src="img/hat_${k}.png" alt="" draggable="false">`;
   LP.defineScene('hats', {
     root: $('#sc-hats'),
     enter() {
       chrome(true, true, false, false);
       if (!this.pip) { this.pip = new LP.Pip($('#hatPip')); LP.frameHooks.push((t, dt) => { if (LP.scene === this) this.pip.update(t, dt, LP.mouthLevel()); }); }
-      this.pip.setHat(LP.S.hat);
+      this.pip.dress(LP.S);
+      this.tab = this.tab || 'hats';
+      this.render();
+      if (this.tab === 'hats') LP.say(['p_g_hats']);
+    },
+    render() {
       const g = $('#hatGrid'); g.innerHTML = '';
-      const none = LP.el('button', 'hat-btn' + (!LP.S.hat ? ' on' : ''), '<span class="no-hat">no hat</span>'); none.type = 'button';
-      none.onclick = () => this.wear(null, none); g.appendChild(none);
-      D.hats.forEach(h => {
-        const have = LP.S.hats.includes(h);
-        const b = LP.el('button', 'hat-btn' + (have ? '' : ' locked') + (LP.S.hat === h ? ' on' : '')); b.type = 'button';
-        b.innerHTML = `<img src="img/hat_${h}.png" alt="${have ? h : 'locked'}" draggable="false">`;
-        b.onclick = () => have ? this.wear(h, b) : (LP.SFX.boop(), LP.restart(b, 'wobble'));
+      const tab = WARD.find(t => t.id === this.tab), tabs = LP.el('div', 'ward-tabs');
+      WARD.forEach(t => {
+        const b = LP.el('button', 'ward-tab' + (t === tab ? ' on' : ''), `${t.icon ? LP.clothIcon(t.icon) : hatImg('tophat')}<span>${t.label}</span>`);
+        b.type = 'button'; b.dataset.tab = t.id; b.setAttribute('aria-pressed', String(t === tab));
+        b.onclick = () => { if (this.tab === t.id) return; this.tab = t.id; LP.SFX.tap(); this.render(); };
+        tabs.appendChild(b);
+      });
+      g.appendChild(tabs);
+      // "none" takes off everything this tab puts on; a piece Pip is wearing comes off when it is tapped again
+      const none = LP.el('button', 'hat-btn' + (tab.slots.every(s => !wornIn(s)) ? ' on' : ''), `<span class="no-hat">${tab.id === 'hats' ? 'no hat' : 'none'}</span>`);
+      none.type = 'button'; none.onclick = () => this.wear(tab.slots, null);
+      g.appendChild(none);
+      piecesOf(tab).forEach(k => {
+        const have = LP.owns(k), on = wornIn(slotOf(k)) === k;
+        const b = LP.el('button', 'hat-btn' + (have ? '' : ' locked') + (on ? ' on' : ''), LP.HATS[k] ? hatImg(k) : LP.clothIcon(k));
+        b.type = 'button'; b.dataset.k = k;
+        b.setAttribute('aria-label', have ? (LP.HATS[k] ? k : LP.CLOTHES[k].name) : 'locked');
+        b.onclick = () => (have ? this.wear([slotOf(k)], on ? null : k) : (LP.SFX.boop(), LP.restart(b, 'wobble')));
         g.appendChild(b);
       });
-      const left = 3 - (LP.S.stickers.length % 3);
-      g.appendChild(LP.el('p', 'hat-note', `Every 3 new stickers bring a surprise egg with a new hat. ${LP.S.hats.length < D.hats.length ? `${left} more to the next egg.` : 'All hats found!'}`));
-      LP.say(['p_g_hats']);
+      const left = 3 - (LP.S.stickers.length % 3), more = LP.REWARDS.some(k => !LP.owns(k));
+      g.appendChild(LP.el('p', 'hat-note', `Every 3 new stickers bring a surprise egg with a new hat or new clothes for Pip. ${more ? `${left} more to the next egg.` : 'Everything found!'}`));
     },
-    wear(h, b) {
-      LP.S.hat = h; LP.save();
-      LP.$$('.hat-btn').forEach(x => x.classList.toggle('on', x === b));
-      this.pip.setHat(h); LP.pip.setHat(h); this.pip.act('jump'); this.pip.express('happy', 1200); LP.SFX.sparkle();
-      if (h) LP.say(['p_hat_on']);
+    wear(slots, key) {
+      slots.forEach(s => { if (s === 'hat') LP.S.hat = key; else LP.S.outfit[s] = key; });
+      LP.save(); this.render();
+      this.pip.dress(LP.S); LP.pip.dress(LP.S); this.pip.act('jump'); this.pip.express('happy', 1200); LP.SFX.sparkle();
+      if (key) LP.say(['p_hat_on']);
     },
     onLetter() {}, onOther() {}, onRepeat() {},
     onBack() { LP.go('hub'); },

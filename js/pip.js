@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   const LP = window.LP;
+  const BODY_D = 'M112 34 C166 34 196 86 198 146 C200 204 164 238 112 238 C60 238 24 204 26 146 C28 86 58 34 112 34Z';
+  const ARM_L = 'M44 150 C22 152 14 176 24 190 C32 200 46 194 50 182 Z', ARM_R = 'M180 150 C202 152 210 176 200 190 C192 200 178 194 174 182 Z';
   const SVG = `
   <defs>
     <radialGradient id="P_body" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#d9c9ff"/><stop offset=".55" stop-color="#a98bff"/><stop offset="1" stop-color="#7c5ae6"/></radialGradient>
@@ -11,22 +13,29 @@
     <radialGradient id="P_glow"><stop offset="0" stop-color="rgba(255,226,90,.75)"/><stop offset="1" stop-color="rgba(255,226,90,0)"/></radialGradient>
     <clipPath id="P_eyeL"><ellipse cx="84" cy="118" rx="23" ry="27"/></clipPath>
     <clipPath id="P_eyeR"><ellipse cx="140" cy="118" rx="23" ry="27"/></clipPath>
+    <clipPath id="P_bodyclip"><path d="${BODY_D}"/></clipPath>
+    <clipPath id="P_armclipL"><path d="${ARM_L}"/></clipPath>
+    <clipPath id="P_armclipR"><path d="${ARM_R}"/></clipPath>
+    <linearGradient id="P_clshade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a2342" stop-opacity=".24"/></linearGradient>
   </defs>
   <ellipse class="p-shadow" cx="112" cy="243" rx="66" ry="9" fill="rgba(42,35,66,.22)"/>
   <g class="p-rig">
     <g class="p-body">
+      <g class="p-cl-back"></g>
       <ellipse cx="82" cy="232" rx="22" ry="11" fill="#6a48d6"/><ellipse cx="142" cy="232" rx="22" ry="11" fill="#6a48d6"/>
-      <g class="p-armL"><path d="M44 150 C22 152 14 176 24 190 C32 200 46 194 50 182 Z" fill="#9475f5"/><circle cx="26" cy="188" r="12" fill="#9b7dff"/></g>
-      <g class="p-armR"><path d="M180 150 C202 152 210 176 200 190 C192 200 178 194 174 182 Z" fill="#9475f5"/><circle cx="198" cy="188" r="12" fill="#9b7dff"/></g>
+      <g class="p-cl-feet"></g>
+      <g class="p-armL"><path d="${ARM_L}" fill="#9475f5"/><g class="p-sleeve"></g><circle cx="26" cy="188" r="12" fill="#9b7dff"/></g>
+      <g class="p-armR"><path d="${ARM_R}" fill="#9475f5"/><g class="p-sleeve"></g><circle cx="198" cy="188" r="12" fill="#9b7dff"/></g>
       <g class="p-sprout">
         <path d="M112 42 C108 22 116 10 128 6" stroke="#6fbf5a" stroke-width="6" fill="none" stroke-linecap="round"/>
         <path d="M112 36 C100 26 88 30 86 38 C96 42 106 42 112 36Z" fill="#7fd06a"/>
         <circle class="p-glow" cx="130" cy="6" r="22" fill="url(#P_glow)"/>
         <circle cx="130" cy="6" r="11" fill="url(#P_bulb)" stroke="#e09a00" stroke-width="2.5"/>
       </g>
-      <path d="M112 34 C166 34 196 86 198 146 C200 204 164 238 112 238 C60 238 24 204 26 146 C28 86 58 34 112 34Z" fill="url(#P_body)"/>
+      <path d="${BODY_D}" fill="url(#P_body)"/>
       <path d="M60 70 C72 52 92 44 110 44" stroke="rgba(255,255,255,.55)" stroke-width="7" fill="none" stroke-linecap="round"/>
       <ellipse cx="112" cy="182" rx="50" ry="44" fill="url(#P_belly)"/>
+      <g class="p-cl-top"></g><g class="p-cl-bottom"></g><g class="p-cl-neck"></g><g class="p-cl-front"></g>
       <g class="p-face">
         <ellipse cx="66" cy="152" rx="13" ry="8" fill="#ff8fb8" opacity=".65"/><ellipse cx="158" cy="152" rx="13" ry="8" fill="#ff8fb8" opacity=".65"/>
         <g class="p-eyes-open">
@@ -64,6 +73,190 @@
     sunhat: { img: 'img/hat_sunhat.png', x: 54, y: -30, w: 116 },
   };
   LP.HATS = HATS;
+
+  /* ---------------- Pip's wardrobe ----------------
+     Clothes are drawn in Pip's own coordinates inside his body group, so they follow every hop, squash and tilt.
+     A top is clipped to the body's outline and puts sleeves on the arms (which turn about the shoulders). Slots:
+     top, bottom (skirts and shorts), neck, back (behind Pip) and feet; each piece fills one. LP.STARTER pieces are
+     every child's from the start; the rest come out of surprise eggs, in turn with the hats (LP.REWARDS). */
+  const NECK = 'M0 150 C56 152 78 180 112 180 C146 180 168 152 224 150';   // a top's neckline, just under the smile
+  const HEM = 'M0 210 C74 226 150 226 224 210';                              // and its hem, tucked under a skirt's waistband
+  const TOP_BAND = NECK + ' L224 210 C150 226 74 226 0 210 Z';
+  const WAIST = 'M34 208 C76 217 148 217 190 208';
+  const SKIRT = WAIST + ' L210 226 C158 238 66 238 14 226 Z';
+  const SHORTS = WAIST + ' L198 232 C178 236 140 236 122 233 L112 222 L102 233 C84 236 46 236 26 232 Z';
+  const CUFFS = 'M26 232 C46 236 84 236 102 233 M122 233 C140 236 178 236 198 232';
+  const RAINBOW = ['#ff5a5f', '#ff9f1c', '#ffd23f', '#5fd068', '#3a86ff', '#9b5de5'];
+  const f1 = n => +n.toFixed(1);
+  const starPath = (cx, cy, R, r = R * 0.48) => 'M' + Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r : R;
+    return `${f1(cx + d * Math.cos(a))} ${f1(cy + d * Math.sin(a))}`;
+  }).join(' L') + 'Z';
+  // a heart s wide and about s tall, its top at y
+  const heartPath = (x, y, s) => {
+    const h = s / 2, Y = k => f1(y + h * k);
+    return `M${x} ${Y(0.5)} C${x} ${Y(-0.2)} ${f1(x - h)} ${Y(-0.2)} ${f1(x - h)} ${Y(0.5)} C${f1(x - h)} ${Y(1.1)} ${x} ${Y(1.5)} ${x} ${Y(2)} `
+      + `C${x} ${Y(1.5)} ${f1(x + h)} ${Y(1.1)} ${f1(x + h)} ${Y(0.5)} C${f1(x + h)} ${Y(-0.2)} ${x} ${Y(-0.2)} ${x} ${Y(0.5)}Z`;
+  };
+  const flowerAt = (x, y, col, r) => `<g transform="translate(${f1(x)} ${f1(y)})" fill="${col}">`
+    + [0, 72, 144, 216, 288].map(d => `<circle cx="${f1(r * 1.1 * Math.cos(d * Math.PI / 180))}" cy="${f1(r * 1.1 * Math.sin(d * Math.PI / 180))}" r="${r}"/>`).join('')
+    + `<circle r="${f1(r * 0.7)}" fill="${col === '#ffd23f' ? '#ff9f1c' : '#ffd23f'}"/></g>`;
+  // the bumpy hem of a tutu layer, from x1 back to x0 along y
+  const scallops = (x0, x1, y, n, depth) => {
+    let d = ''; const step = (x1 - x0) / n;
+    for (let i = n; i > 0; i--) { const xa = x0 + i * step, xb = xa - step; d += ` Q${f1((xa + xb) / 2)} ${f1(y + depth)} ${f1(xb)} ${f1(y)}`; }
+    return d;
+  };
+  // a garment's fill: a colour, stripes, spots or a rainbow, sized for Pip (big) or for a wardrobe button
+  function paint(id, c, big) {
+    const k = big ? 1 : 0.7;
+    if (c.stripes) {
+      const h = f1(14 * k);
+      return { def: `<pattern id="${id}" width="20" height="${h}" patternUnits="userSpaceOnUse"><rect width="20" height="${h}" fill="${c.fill}"/><rect y="${f1(h * 0.55)}" width="20" height="${f1(h * 0.45)}" fill="${c.stripes}"/></pattern>`, fill: `url(#${id})` };
+    }
+    if (c.dots) {
+      const s = f1(18 * k), r = f1(3.2 * k);
+      return { def: `<pattern id="${id}" width="${s}" height="${s}" patternUnits="userSpaceOnUse"><rect width="${s}" height="${s}" fill="${c.fill}"/><circle cx="${f1(s * 0.28)}" cy="${f1(s * 0.28)}" r="${r}" fill="${c.dots}"/><circle cx="${f1(s * 0.78)}" cy="${f1(s * 0.78)}" r="${r}" fill="${c.dots}"/></pattern>`, fill: `url(#${id})` };
+    }
+    if (c.rainbow) {
+      const stops = RAINBOW.map((col, i) => `<stop offset="${f1(i / 6 * 100)}%" stop-color="${col}"/><stop offset="${f1((i + 1) / 6 * 100)}%" stop-color="${col}"/>`).join('');
+      const span = big ? 'gradientUnits="userSpaceOnUse" x1="0" y1="174" x2="0" y2="238"' : 'x1="0" y1="0" x2="0" y2="1"';
+      return { def: `<linearGradient id="${id}" ${span}>${stops}</linearGradient>`, fill: `url(#${id})` };
+    }
+    return { def: '', fill: c.fill };
+  }
+
+  // each draw function returns markup for Pip's clothes layers: back, feet, top, bottom, neck, front, sleeveL, sleeveR
+  const HEARTS = [[66, 186, 13], [158, 186, 13], [112, 194, 15], [42, 176, 11], [182, 176, 11], [86, 204, 11], [138, 204, 11]];
+  function drawTop(uid, c) {
+    const p = paint(`${uid}_t`, c, true), sleeve = c.rainbow ? RAINBOW[0] : p.fill;
+    const print = c.star ? `<path d="${starPath(112, 198, 11)}" fill="${c.star}" stroke="${c.trim}" stroke-width="2.5" stroke-linejoin="round"/>`
+      : c.hearts ? HEARTS.map(([x, y, s]) => `<path d="${heartPath(x, y, s)}" fill="${c.hearts}"/>`).join('') : '';
+    const arm = (side, x) => `<g clip-path="url(#${uid}_armclip${side})"><rect x="${x}" y="116" width="60" height="58" fill="${sleeve}"/><rect x="${x}" y="170" width="60" height="6" fill="${c.trim}"/></g>`;
+    return {
+      top: `<defs>${p.def}</defs><g clip-path="url(#${uid}_bodyclip)"><path d="${TOP_BAND}" fill="${p.fill}"/>${print}<path d="${TOP_BAND}" fill="url(#${uid}_clshade)"/><path d="${NECK}" fill="none" stroke="${c.trim}" stroke-width="7"/><path d="${HEM}" fill="none" stroke="${c.trim}" stroke-width="5"/></g>`,
+      sleeveL: arm('L', 0), sleeveR: arm('R', 164),
+    };
+  }
+  function drawSkirt(uid, c) {
+    const p = paint(`${uid}_b`, c, true);
+    const pleats = `<path d="M74 216 L64 230 M112 218 L112 233 M150 216 L160 230" stroke="${c.trim}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`;
+    const stitch = c.stitch ? '<path d="M22 223 C70 233 154 233 202 223" fill="none" stroke="#ffd23f" stroke-width="2.2" stroke-dasharray="4 4"/>' : '';
+    return { bottom: `<defs>${p.def}</defs><path d="${SKIRT}" fill="${p.fill}"/>${pleats}${stitch}<path d="${SKIRT}" fill="url(#${uid}_clshade)"/><path d="${WAIST}" fill="none" stroke="${c.trim}" stroke-width="7" stroke-linecap="round"/>` };
+  }
+  function drawTutu(uid, c) {
+    const layer = (half, y, depth, fill) => `<path d="M${112 - half + 14} 205 C70 215 154 215 ${112 + half - 14} 205 L${112 + half} ${y}${scallops(112 - half, 112 + half, y, 8, depth)} Z" fill="${fill}"/>`;
+    return { bottom: layer(108, 224, 10, c.fill2) + layer(96, 219, 9, c.fill) + `<path d="${WAIST}" fill="none" stroke="${c.trim}" stroke-width="8" stroke-linecap="round"/>` };
+  }
+  function drawShorts(uid, c) {
+    const p = paint(`${uid}_b`, c, true);
+    const stripe = c.stripe ? `<path d="M46 214 L34 230 M178 214 L190 230" stroke="${c.stripe}" stroke-width="5" stroke-linecap="round"/>` : '';
+    return { bottom: `<defs>${p.def}</defs><path d="${SHORTS}" fill="${p.fill}"/>${stripe}<path d="${SHORTS}" fill="url(#${uid}_clshade)"/><path d="${CUFFS}" fill="none" stroke="${c.trim}" stroke-width="6" stroke-linecap="round"/><path d="${WAIST}" fill="none" stroke="${c.trim}" stroke-width="7" stroke-linecap="round"/>` };
+  }
+  const BOWTIE = '<path d="M112 196 L88 184 Q81 196 88 208 Z M112 196 L136 184 Q143 196 136 208 Z" fill="#e63946"/>'
+    + '<g fill="#fff"><circle cx="94" cy="191" r="2.6"/><circle cx="96" cy="202" r="2.2"/><circle cx="130" cy="191" r="2.6"/><circle cx="128" cy="202" r="2.2"/></g>'
+    + '<rect x="104" y="188" width="16" height="16" rx="5" fill="#b81f2c"/>';
+  const LEI = ['#ff7ab0', '#ffd23f', '#ff9f1c', '#c77dff', '#ffffff'];
+  function drawLei() {
+    let neck = '';
+    for (let i = 0; i <= 8; i++) { const a = (20 + i * 17.5) * Math.PI / 180; neck += flowerAt(112 + 76 * Math.cos(a), 170 + 24 * Math.sin(a), LEI[i % LEI.length], 5.5); }
+    return { neck };
+  }
+  const MEDAL = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffc93c" stroke="#e09a00" stroke-width="3"/><path d="${starPath(cx, cy, r * 0.58)}" fill="#fff3b0"/>`;
+  function drawCape(uid) {
+    return {
+      back: '<path d="M50 118 C26 160 14 206 6 248 C54 258 170 258 218 248 C210 206 198 160 174 118 Z" fill="#e63946"/>'
+        + '<path d="M60 130 C42 170 32 208 26 242 C72 250 152 250 198 242 C192 208 182 170 164 130 Z" fill="#9e1a26" opacity=".35"/>',
+      front: `<g clip-path="url(#${uid}_bodyclip)"><path d="M18 148 Q46 178 80 188 M206 148 Q178 178 144 188" fill="none" stroke="#e63946" stroke-width="8" stroke-linecap="round"/></g>`
+        + '<circle cx="80" cy="188" r="5" fill="#ffc93c"/><circle cx="144" cy="188" r="5" fill="#ffc93c"/>',
+    };
+  }
+  function drawShoes(uid, c) {
+    const shoe = x => `<ellipse cx="${x}" cy="232" rx="24" ry="13" fill="${c.fill}"/><ellipse cx="${x}" cy="240" rx="23" ry="5" fill="${c.sole}"/>`
+      + (c.star ? `<path d="${starPath(x + (x < 112 ? -11 : 11), 234, 5.5)}" fill="#ffd23f" stroke="#e09a00" stroke-width="1"/>`
+        : `<path d="M${x - 9} 234 L${x + 9} 234" stroke="${c.sole}" stroke-width="2.5" stroke-linecap="round"/>`);
+    return { feet: shoe(82) + shoe(142) };
+  }
+
+  const CLOTHES = {
+    tee_red: { slot: 'top', name: 'red T-shirt', draw: drawTop, c: { fill: '#ff5a5f', trim: '#c9303b' } },
+    tee_stripes: { slot: 'top', name: 'stripy T-shirt', draw: drawTop, c: { fill: '#3a86ff', stripes: '#ffffff', trim: '#1d4fb8' } },
+    tee_star: { slot: 'top', name: 'star T-shirt', draw: drawTop, c: { fill: '#ffd23f', trim: '#e09a00', star: '#ff5a5f' } },
+    tee_hearts: { slot: 'top', name: 'heart T-shirt', draw: drawTop, c: { fill: '#ff8fb8', trim: '#e0608f', hearts: '#ffffff' } },
+    tee_spots: { slot: 'top', name: 'spotty T-shirt', draw: drawTop, c: { fill: '#5fd068', dots: '#ffffff', trim: '#2e9e40' } },
+    tee_rainbow: { slot: 'top', name: 'rainbow T-shirt', draw: drawTop, c: { rainbow: true, trim: '#ffffff' } },
+    skirt_pink: { slot: 'bottom', name: 'pink skirt', draw: drawSkirt, c: { fill: '#ff7ab0', trim: '#e0508a' } },
+    skirt_tutu: { slot: 'bottom', name: 'tutu', draw: drawTutu, c: { fill: '#ffb3d6', fill2: '#ffe0ef', trim: '#ff6fa8' } },
+    skirt_dots: { slot: 'bottom', name: 'spotty skirt', draw: drawSkirt, c: { fill: '#2ec4b6', dots: '#ffffff', trim: '#1a8f84' } },
+    skirt_denim: { slot: 'bottom', name: 'denim skirt', draw: drawSkirt, c: { fill: '#5b8bd9', trim: '#3c66ad', stitch: true } },
+    shorts_blue: { slot: 'bottom', name: 'blue shorts', draw: drawShorts, c: { fill: '#4d7cff', trim: '#2f55c9' } },
+    shorts_sport: { slot: 'bottom', name: 'sporty shorts', draw: drawShorts, c: { fill: '#ff9f1c', trim: '#d97a00', stripe: '#ffffff' } },
+    bowtie: { slot: 'neck', name: 'bow tie', draw: () => ({ neck: BOWTIE }) },
+    lei: { slot: 'neck', name: 'flower necklace', draw: drawLei },
+    medal: { slot: 'neck', name: 'medal', draw: () => ({ neck: '<path d="M86 184 L106 220 L116 214 L98 182 Z" fill="#3a86ff"/><path d="M138 184 L118 220 L108 214 L126 182 Z" fill="#e63946"/>' + MEDAL(112, 223, 13) }) },
+    cape: { slot: 'back', name: 'superhero cape', draw: drawCape },
+    trainers: { slot: 'feet', name: 'trainers', draw: drawShoes, c: { fill: '#ff5a5f', sole: '#ffffff' } },
+    party_shoes: { slot: 'feet', name: 'party shoes', draw: drawShoes, c: { fill: '#ff7ab0', sole: '#fff3b0', star: true } },
+  };
+  LP.CLOTHES = CLOTHES;
+  LP.STARTER = ['tee_red', 'skirt_pink', 'shorts_blue'];
+  // what the surprise eggs hold, in order: the hats in their old order, with clothes in between
+  LP.REWARDS = ['tophat', 'tee_stripes', 'crown', 'skirt_tutu', 'cap', 'trainers', 'bow', 'tee_star', 'sunglasses', 'cape', 'flower',
+    'skirt_dots', 'grad', 'bowtie', 'tee_hearts', 'shorts_sport', 'sunhat', 'lei', 'skirt_denim', 'tee_rainbow', 'medal', 'tee_spots', 'party_shoes'];
+  LP.owns = k => LP.STARTER.includes(k) || LP.S.hats.includes(k) || LP.S.clothes.includes(k);
+  // eggs waiting to be opened: one for every 3 stickers, less those already opened, until everything is found. Worked
+  // out from the stickers, so a child who found many words before clothes existed gets the eggs those words earn
+  LP.eggsDue = () => Math.max(0, Math.min(Math.floor(LP.S.stickers.length / 3), LP.REWARDS.length) - LP.REWARDS.filter(LP.owns).length);
+  // the next egg's prize: it is the child's now, and Pip puts it on straight away
+  LP.giveNext = () => {
+    const k = LP.REWARDS.find(x => !LP.owns(x)); if (!k) return null;
+    if (HATS[k]) { LP.S.hats.push(k); LP.S.hat = k; } else { LP.S.clothes.push(k); LP.S.outfit[CLOTHES[k].slot] = k; }
+    return k;
+  };
+
+  // the wardrobe buttons' pictures, drawn on a 100 x 100 grid
+  const ICON = {
+    tee: 'M34 14 C40 22 60 22 66 14 L84 22 L97 42 L81 51 L76 45 L76 88 L24 88 L24 45 L19 51 L3 42 L16 22 Z',
+    skirt: 'M28 20 L72 20 L90 80 C64 90 36 90 10 80 Z',
+    shorts: 'M22 18 L78 18 L86 80 L58 82 L50 48 L42 82 L14 80 Z',
+    cape: 'M30 16 L70 16 C78 44 86 68 94 90 C64 97 36 97 6 90 C14 68 22 44 30 16 Z',
+    shoe: 'M8 72 L8 48 C8 40 16 38 22 42 L36 52 C46 58 58 58 68 60 C80 62 88 68 88 74 L88 78 L8 78 Z',
+  };
+  let iconN = 0;
+  LP.clothIcon = key => {
+    const it = CLOTHES[key]; if (!it) return '';
+    const c = it.c || {}, id = 'wi' + (++iconN), d = it.draw, line = c.trim === '#ffffff' ? '#7c5ae6' : c.trim;
+    let g = '';
+    if (d === drawTop) {
+      const p = paint(id, c, false);
+      g = `<defs>${p.def}</defs><path d="${ICON.tee}" fill="${p.fill}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M34 14 C40 22 60 22 66 14" fill="none" stroke="${line}" stroke-width="4"/>`
+        + (c.star ? `<path d="${starPath(50, 54, 15)}" fill="${c.star}" stroke="${c.trim}" stroke-width="2"/>` : '')
+        + (c.hearts ? [[36, 38, 12], [64, 38, 12], [50, 56, 15]].map(([x, y, s]) => `<path d="${heartPath(x, y, s)}" fill="${c.hearts}"/>`).join('') : '');
+    } else if (d === drawSkirt) {
+      const p = paint(id, c, false);
+      g = `<defs>${p.def}</defs><path d="${ICON.skirt}" fill="${p.fill}" stroke="${c.trim}" stroke-width="3" stroke-linejoin="round"/><rect x="26" y="14" width="48" height="10" rx="4" fill="${c.trim}"/>`
+        + (c.stitch ? '<path d="M15 76 C38 84 62 84 85 76" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="4 3"/>' : '');
+    } else if (d === drawTutu) {
+      g = `<path d="M26 24 L74 24 L96 66${scallops(4, 96, 66, 7, 9)} Z" fill="${c.fill2}" stroke="${c.trim}" stroke-width="2"/>`
+        + `<path d="M30 24 L70 24 L88 56${scallops(12, 88, 56, 6, 8)} Z" fill="${c.fill}"/><rect x="26" y="16" width="48" height="10" rx="4" fill="${c.trim}"/>`;
+    } else if (d === drawShorts) {
+      const p = paint(id, c, false);
+      g = `<defs>${p.def}</defs><path d="${ICON.shorts}" fill="${p.fill}" stroke="${c.trim}" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="14" width="60" height="10" rx="4" fill="${c.trim}"/>`
+        + (c.stripe ? `<path d="M28 30 L22 74 M72 30 L78 74" stroke="${c.stripe}" stroke-width="5" stroke-linecap="round"/>` : '');
+    } else if (key === 'bowtie') {
+      g = '<path d="M50 50 L16 30 Q6 50 16 70 Z M50 50 L84 30 Q94 50 84 70 Z" fill="#e63946"/><g fill="#fff"><circle cx="24" cy="42" r="3.5"/><circle cx="27" cy="58" r="3"/><circle cx="76" cy="42" r="3.5"/><circle cx="73" cy="58" r="3"/></g><rect x="41" y="40" width="18" height="20" rx="6" fill="#b81f2c"/>';
+    } else if (key === 'lei') {
+      g = Array.from({ length: 8 }, (_, i) => flowerAt(50 + 32 * Math.cos(i * Math.PI / 4), 50 + 32 * Math.sin(i * Math.PI / 4), LEI[i % LEI.length] === '#ffffff' ? '#ff7ab0' : LEI[i % LEI.length], 6.5)).join('');
+    } else if (key === 'medal') {
+      g = '<path d="M30 6 L48 56 L60 50 L44 6 Z" fill="#3a86ff"/><path d="M70 6 L52 56 L40 50 L56 6 Z" fill="#e63946"/>' + MEDAL(50, 66, 24);
+    } else if (key === 'cape') {
+      g = `<path d="${ICON.cape}" fill="#e63946" stroke="#9e1a26" stroke-width="3" stroke-linejoin="round"/><path d="M38 22 C34 46 28 70 22 88" stroke="#9e1a26" stroke-width="3" opacity=".4" fill="none"/><circle cx="34" cy="18" r="6" fill="#ffc93c"/><circle cx="66" cy="18" r="6" fill="#ffc93c"/>`;
+    } else if (d === drawShoes) {
+      g = `<path d="${ICON.shoe}" fill="${c.fill}" stroke="#2a2342" stroke-opacity=".25" stroke-width="2"/><rect x="6" y="72" width="84" height="9" rx="4" fill="${c.sole}" stroke="#2a2342" stroke-opacity=".2" stroke-width="1.5"/>`
+        + (c.star ? `<path d="${starPath(58, 64, 9)}" fill="#ffd23f" stroke="#e09a00" stroke-width="1.5"/>` : '<path d="M28 50 L36 44 M36 56 L44 50" stroke="#fff" stroke-width="3" stroke-linecap="round"/>');
+    }
+    return `<svg class="ward-icon" viewBox="0 0 100 100" aria-hidden="true">${g}</svg>`;
+  };
 
   /* Sound-action moves. Each takes seconds since the move began and returns arm angles (negative = raised),
      a body tilt, a hop (dy, negative = up) and a squash (sq > 1 = taller). Beats land about every 0.9s,
@@ -117,7 +310,20 @@
       this.anim = null; this.mouthState = 'smile'; this.visT = 0; this.vis = 'open';
       this.spr = { y: 0, vy: 0, sx: 1, vsx: 0, rot: 0, vrot: 0, armL: 0, armR: 0, sprout: 0, vsprout: 0 };
       this.nextIdle = performance.now() + 3000; this.idle = !opts || opts.idle !== false;
-      this.setHat(LP.S.hat);
+      this.uid = uid;
+      this.layers = { back: q('.p-cl-back'), feet: q('.p-cl-feet'), top: q('.p-cl-top'), bottom: q('.p-cl-bottom'), neck: q('.p-cl-neck'), front: q('.p-cl-front') };
+      [this.layers.sleeveL, this.layers.sleeveR] = qa('.p-sleeve');
+      this.dress(LP.S);
+    }
+    // the hat and clothes of a child's saved state (LP.S)
+    dress(S) { this.setHat(S && S.hat); this.setOutfit(S && S.outfit); }
+    // outfit: { top, bottom, neck, back, feet }, each a key of LP.CLOTHES or empty
+    setOutfit(outfit) {
+      Object.values(this.layers).forEach(g => { g.innerHTML = ''; });
+      Object.entries(outfit || {}).forEach(([slot, key]) => {
+        const it = CLOTHES[key]; if (!it || it.slot !== slot) return;
+        Object.entries(it.draw(this.uid, it.c || {})).forEach(([layer, svg]) => { this.layers[layer].insertAdjacentHTML('beforeend', svg); });
+      });
     }
     setHat(key) {
       this.hat.innerHTML = '';
