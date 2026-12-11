@@ -1,0 +1,173 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letter Pop</title>
+<meta name="description" content="A phonics game for young children: press a letter to hear its sound, see a picture and grow a flower in a garden.">
+<meta name="theme-color" content="#9fd8ff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Letter Pop">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=block">
+<link rel="stylesheet" href="style.css">
+
+<div class="world" id="world"></div>
+<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+<div class="app" id="app">
+  <header class="bar">
+    <button class="round-btn home" id="homeBtn" type="button" aria-label="Back to the island" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>
+    </button>
+    <button class="round-btn who" id="whoBtn" type="button" aria-label="Change player" hidden></button>
+    <div class="counters" id="counters" hidden>
+      <div class="counter" title="Stars"><img src="img/ui_star.png" alt=""><span id="starCount">0</span></div>
+      <div class="counter" title="Stickers"><img src="img/ui_sticker.png" alt=""><span id="stickerCount">0</span></div>
+    </div>
+    <button class="round-btn grown" id="grownBtn" type="button" aria-label="Grown-ups: press and hold">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="hold-ring" cx="18" cy="18" r="16"/><path d="M18 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-7 18c0-4 3-7 7-7s7 3 7 7z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- TITLE -->
+    <section class="scene title-scene" id="sc-title">
+      <div class="title-word" id="titleWord" aria-label="Letter Pop"></div>
+      <div class="title-pip"><svg class="pip" id="titlePip" aria-hidden="true"></svg></div>
+      <button class="play-btn" id="playBtn" type="button" aria-label="Play" disabled>
+        <svg class="load-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="lr-bg"/><circle cx="50" cy="50" r="46" class="lr-fg" id="loadRing"/></svg>
+        <svg class="play-tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+      </button>
+      <p class="title-note">Turn the sound on. Grown-ups: press and hold the person button for settings.</p>
+    </section>
+
+    <!-- HUB -->
+    <section class="scene hub-scene" id="sc-hub" hidden>
+      <div class="hub-grid" id="hubGrid"></div>
+      <div class="hub-side">
+        <button class="side-btn" id="stickersBtn" type="button"><img src="img/ui_book.png" alt=""><span>Stickers</span></button>
+        <button class="side-btn" id="hatsBtn" type="button"><img src="img/hat_tophat.png" alt=""><span>Hats</span></button>
+      </div>
+      <button class="egg" id="egg" type="button" aria-label="Surprise egg" hidden><img src="img/ui_egg.png" alt=""><span class="egg-count" id="eggCount"></span></button>
+    </section>
+
+    <!-- PLAY AREA shared by the letter games -->
+    <section class="scene play-scene" id="sc-play" hidden>
+      <div class="play-top" id="playTop"></div>
+      <div class="plinth-wrap">
+        <div class="plinth" aria-hidden="true"><div class="plinth-top"></div></div>
+        <div class="on-plinth" id="onPlinth"></div>
+      </div>
+      <div class="ribbon" id="ribbon" hidden></div>
+      <div class="choices" id="choices" hidden></div>
+    </section>
+
+    <!-- BUBBLES -->
+    <section class="scene bubble-scene" id="sc-bubbles" hidden>
+      <div class="bubble-field" id="bubbleField"></div>
+      <div class="target-card" id="targetCard"></div>
+    </section>
+
+    <!-- TRACE IT -->
+    <section class="scene trace-scene" id="sc-trace" hidden>
+      <div class="trace-board" id="traceBoard"><svg id="traceSvg" viewBox="0 0 100 120" aria-label="trace the letter"></svg></div>
+      <div class="trace-side"><div class="trace-letter" id="traceLetter"></div></div>
+    </section>
+
+    <!-- MAGIC WORDS -->
+    <section class="scene words-scene" id="sc-words" hidden>
+      <div class="wb-pic" id="wbPic"></div>
+      <div class="wb-slots" id="wbSlots"></div>
+      <div class="wb-tray" id="wbTray"></div>
+    </section>
+
+    <!-- STICKER BOOK -->
+    <section class="scene book-scene" id="sc-stickers" hidden>
+      <div class="book" id="book"></div>
+    </section>
+
+    <!-- HATS -->
+    <section class="scene hats-scene" id="sc-hats" hidden>
+      <div class="hat-pip"><svg class="pip" id="hatPip" aria-hidden="true"></svg></div>
+      <div class="hat-grid" id="hatGrid"></div>
+    </section>
+
+    <!-- Pip lives in a layer of his own so every scene can use him -->
+    <div class="pip-dock" id="pipDock" hidden>
+      <svg class="pip" id="pip" aria-hidden="true"></svg>
+      <button class="bubble-say" id="say" type="button" aria-live="polite"></button>
+    </div>
+  </main>
+
+  <nav class="dock" id="dock" aria-label="Alphabet" hidden></nav>
+</div>
+
+<div class="overlay dim" id="pauseOv" hidden>
+  <button class="pause-card" id="pauseBtn" type="button"><img src="img/ui_hand.png" alt=""><span>Tap here to keep playing</span></button>
+</div>
+
+<div class="overlay dim" id="whoOv" hidden>
+  <div class="panel who-panel" role="dialog" aria-modal="true" aria-labelledby="whoTitle" tabindex="-1">
+    <h2 id="whoTitle">Who's playing?</h2>
+    <div class="who-grid" id="whoGrid"></div>
+  </div>
+</div>
+
+<div class="overlay dim" id="finaleOv" hidden>
+  <div class="panel">
+    <img class="trophy" src="img/ui_trophy.png" alt="">
+    <h2>Your garden is full!</h2>
+    <p>All 26 letters found, from a to z.</p>
+    <div class="panel-row"><button class="big-btn" id="finaleNew" type="button">Grow a new garden</button><button class="big-btn alt" id="finaleKeep" type="button">Keep playing</button></div>
+  </div>
+</div>
+
+<div class="overlay dim" id="grownOv" hidden>
+  <div class="panel grown-panel">
+    <h2>Grown-ups</h2>
+    <div class="kids" id="kidsBox">
+      <span class="kids-title">Children</span>
+      <div class="kids-list" id="kidsList"></div>
+      <div class="kids-add"><input type="text" id="kidName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Add a child: their name" aria-label="New child's name"><button class="text-btn" id="kidAdd" type="button">Add</button></div>
+      <p class="hint" id="kidHint" hidden></p>
+    </div>
+    <button class="big-btn alt" id="progressBtn" type="button">See progress</button>
+    <label class="name-row" for="tName"><span>This child's name</span><input type="text" id="tName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="e.g. Evie"></label>
+    <p class="hint" id="nameHint"></p>
+    <label class="tog"><input type="checkbox" id="tMusic"><span>Music</span></label>
+    <label class="tog"><input type="checkbox" id="tSound"><span>Sound</span></label>
+    <label class="tog"><input type="checkbox" id="tCaps"><span>Capital letters first, like the keyboard (turn off for small letters first)</span></label>
+    <label class="tog"><input type="checkbox" id="tNames"><span>Also say letter names (ay, bee, see)</span></label>
+    <button class="text-btn" id="fsToggle" type="button">Full screen</button>
+    <p class="hint" id="fsHint" hidden>Full screen is not available in this browser. Add Letter Pop to the Home Screen to play without the browser bars.</p>
+    <div class="reset-row"><button class="text-btn danger" id="resetBtn" type="button">Start over for this child (clear progress)</button><button class="text-btn danger" id="resetYes" type="button" hidden>Yes, clear everything</button></div>
+    <p class="hint">Letter Pop teaches letter sounds the way UK Reception classes do: the sound first (sss for s), then the letter. Play little and often.</p>
+    <button class="big-btn" id="grownClose" type="button">Done</button>
+  </div>
+</div>
+
+<div class="overlay dim" id="progressOv" hidden>
+  <div class="panel progress-panel">
+    <div class="pg-body" id="progressBody"></div>
+    <button class="big-btn" id="progressClose" type="button">Done</button>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/pip.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/games.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/words.js"></script>
+<script src="js/main.js"></script>
+<script src="pwa.js"></script>
