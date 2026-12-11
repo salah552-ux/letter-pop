@@ -601,8 +601,11 @@
         b.onclick = () => (have ? this.wear([slotOf(k)], on ? null : k) : (LP.SFX.boop(), LP.restart(b, 'wobble')));
         g.appendChild(b);
       });
-      const left = 3 - (LP.S.stickers.length % 3), more = LP.REWARDS.some(k => !LP.owns(k));
-      g.appendChild(LP.el('p', 'hat-note', `Every 3 new stickers bring a surprise egg with a new hat or new clothes for Pip. ${more ? `${left} more to the next egg.` : 'Everything found!'}`));
+      // what is still to come: nothing, only what the eggs already waiting hold, or more eggs as stickers are found
+      const missing = LP.REWARDS.filter(k => !LP.owns(k)).length, waiting = LP.S.eggs, next = 3 - (LP.S.stickers.length % 3);
+      g.appendChild(LP.el('p', 'hat-note', !missing ? 'Everything found!'
+        : waiting >= missing ? 'Open the surprise eggs on the island to find the rest!'
+          : `Every 3 new stickers bring a surprise egg with a new hat or new clothes for Pip. ${waiting ? 'An egg is waiting on the island! ' : ''}${next} more to the next egg.`));
     },
     wear(slots, key) {
       slots.forEach(s => { if (s === 'hat') LP.S.hat = key; else LP.S.outfit[s] = key; });

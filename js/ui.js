@@ -203,9 +203,16 @@
   LP.initGrownups = function () {
     const btn = $('#grownBtn'); let t = 0, raf = 0, start = 0;
     const ring = btn.querySelector('.hold-ring');
-    const stop = () => { clearTimeout(t); cancelAnimationFrame(raf); btn.classList.remove('holding'); ring.style.strokeDashoffset = 101; };
+    const stop = () => { clearTimeout(t); t = 0; cancelAnimationFrame(raf); btn.classList.remove('holding'); ring.style.strokeDashoffset = 101; };
     const tick = () => { const p = Math.min(1, (performance.now() - start) / 1300); ring.style.strokeDashoffset = 101 * (1 - p); if (p < 1) raf = requestAnimationFrame(tick); };
     btn.addEventListener('pointerdown', e => { e.preventDefault(); start = performance.now(); btn.classList.add('holding'); tick(); t = setTimeout(() => { stop(); openPanel(); }, 1300); });
+    // a quick tap opens nothing (children cannot wander into the settings), but tells a grown-up to keep holding.
+    // Registered before stop(), which clears t: a pending t here means the button was let go too soon
+    const tip = $('#holdTip'); let tipT = 0;
+    btn.addEventListener('pointerup', () => {
+      if (!t) return;
+      tip.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, 4000);
+    });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
     btn.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); openPanel(); } });
     const ov = $('#grownOv');

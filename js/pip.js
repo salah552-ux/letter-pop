@@ -120,7 +120,8 @@
     }
     if (c.rainbow) {
       const stops = RAINBOW.map((col, i) => `<stop offset="${f1(i / 6 * 100)}%" stop-color="${col}"/><stop offset="${f1((i + 1) / 6 * 100)}%" stop-color="${col}"/>`).join('');
-      const span = big ? 'gradientUnits="userSpaceOnUse" x1="0" y1="174" x2="0" y2="238"' : 'x1="0" y1="0" x2="0" y2="1"';
+      // on Pip the six stripes span the shirt itself, neckline to hem, so all six show
+      const span = big ? 'gradientUnits="userSpaceOnUse" x1="0" y1="158" x2="0" y2="220"' : 'x1="0" y1="0" x2="0" y2="1"';
       return { def: `<linearGradient id="${id}" ${span}>${stops}</linearGradient>`, fill: `url(#${id})` };
     }
     return { def: '', fill: c.fill };
