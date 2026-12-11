@@ -175,7 +175,13 @@
       chrome(true, true, true, true); clearPlay();
       this.cur = null; this.ix = {}; this.visit = (this.visit || 0) + 1;
       const host = $('#onPlinth');
-      host.innerHTML = `<div class="press-hint"><div class="keys"><span class="key">${LP.disp('a')}</span><span class="key">${LP.disp('b')}</span><span class="key">${LP.disp('c')}</span></div><div class="ph-text">Press any letter!</div></div>`;
+      // the big A B C are buttons too: a child taps those first
+      const abc = ['a', 'b', 'c'].map(l => `<button type="button" class="key" data-l="${l}" aria-label="letter ${l}">${LP.disp(l)}</button>`).join('');
+      host.innerHTML = `<div class="press-hint"><div class="keys">${abc}</div><div class="ph-text">Press any letter!</div></div>`;
+      host.querySelectorAll('.press-hint .key').forEach(k => k.addEventListener('pointerdown', e => {
+        e.preventDefault(); LP.unlockAudio();
+        const l = k.dataset.l; LP.flash(LP.tiles[l], 'press', 'tilePress'); this.onLetter(l, 'tap', LP.tiles[l]);
+      }));
       LP.bubble('<img class="sb-img" src="img/ui_garden.png" alt="">', 'Press any letter, and watch it grow!');
       if (p.letter) this.show(p.letter); else LP.say(['p_g_garden']);
     },

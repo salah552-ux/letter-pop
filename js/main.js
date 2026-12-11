@@ -30,12 +30,16 @@
   };
   $('#playBtn').addEventListener('click', e => { e.currentTarget.blur(); LP.startGame(); });
 
-  // keep the 26-key dock on screen: one row when it fits, two rows otherwise
+  // keep the 26-key dock on screen: one row when it fits, two rows otherwise. A phone held upright gets three or four
+  // rows instead, since two rows of 13 there make keys too small for a child's finger (about 21px on a 375px phone)
   const fitDock = () => {
     const w = Math.min(innerWidth, document.documentElement.clientWidth) - 24, gap = 5;
+    const fit = perRow => (w - (perRow - 1) * gap) / perRow - 1;
     const one = (w - 25 * gap) / 26 >= 30;
-    const size = Math.max(20, Math.min(46, one ? (w - 25 * gap) / 26 : (w - 12 * gap) / 13 - 1));
+    const perRow = one ? 26 : fit(13) >= 40 ? 13 : fit(9) >= 40 ? 9 : 7;
+    const size = Math.max(20, Math.min(46, one ? (w - 25 * gap) / 26 : fit(perRow)));
     document.documentElement.style.setProperty('--tile', size + 'px');
+    document.documentElement.style.setProperty('--per-row', perRow);
     document.body.classList.toggle('dock-2', !one);
   };
   fitDock(); addEventListener('resize', fitDock);

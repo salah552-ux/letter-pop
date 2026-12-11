@@ -46,7 +46,8 @@ body.night .cloud { fill: rgba(200, 210, 255, .25); }
 .app {
   position: relative; z-index: 10; height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
-  padding-block: 8px 10px; gap: 4px;
+  /* clear of an iPhone's home bar (and any status bar) when the game runs from the Home Screen */
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px)); gap: 4px;
 }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
 .round-btn {
@@ -159,7 +160,7 @@ body.night .cloud { fill: rgba(200, 210, 255, .25); }
 .pic.boing { animation: boingAnim .5s ease-out; }
 .press-hint { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 10%; }
 .keys { display: flex; gap: 12px; }
-.key { font: 700 clamp(44px, 9vh, 84px)/1 var(--font-letter); width: 1.45em; height: 1.45em; display: grid; place-items: center; background: var(--cream); border-radius: .26em; box-shadow: 0 .1em 0 rgba(42, 35, 66, .2); animation: hop 1.8s ease-in-out infinite; }
+.key { font: 700 clamp(44px, 9vh, 84px)/1 var(--font-letter); width: 1.45em; height: 1.45em; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; background: var(--cream); border-radius: .26em; box-shadow: 0 .1em 0 rgba(42, 35, 66, .2); animation: hop 1.8s ease-in-out infinite; }
 .key:nth-child(1) { color: #ff4d4d; } .key:nth-child(2) { color: #3a86ff; animation-delay: .2s; } .key:nth-child(3) { color: #ff9f1c; animation-delay: .4s; }
 .ph-text { font: 700 clamp(24px, 5vh, 44px)/1.1 var(--font-ui); background: var(--glass); padding: 6px 18px; border-radius: 18px; }
 .on-plinth.shake, .press-hint.shake { animation: shake .45s ease-in-out; }
@@ -197,7 +198,7 @@ body.night .cloud { fill: rgba(200, 210, 255, .25); }
 .gobble.bleh .gb-body { animation: shakeRot .6s ease-in-out; }
 
 /* ---------- dock (alphabet keys) ---------- */
-.dock { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-top: 4px; position: relative; z-index: 15; max-width: calc(13 * (var(--tile) + 6px)); margin: 0 auto; }
+.dock { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-top: 4px; position: relative; z-index: 15; max-width: calc(var(--per-row, 13) * (var(--tile) + 6px)); margin: 0 auto; }
 body:not(.dock-2) .dock { max-width: none; flex-wrap: nowrap; }
 .tile {
   font: 700 calc(var(--tile) * .58)/1 var(--font-letter); width: var(--tile); height: var(--tile); border-radius: 30%; border: 0; padding: 0; cursor: pointer;
